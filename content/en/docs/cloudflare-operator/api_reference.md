@@ -79,7 +79,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `apiToken` _[AccountSpecApiToken](#accountspecapitoken)_ | Cloudflare API token |  |  |
-| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval to check account status | 5m |  |
+| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval to check account status | 5m | Pattern: `^([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h)(([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h))*$` <br />Type: string <br /> |
 | `managedZones` _string array_ | List of zone names that should be managed by cloudflare-operator<br />Deprecated and will be removed in a future release |  |  |
 
 
@@ -119,6 +119,27 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#condition-v1-meta) array_ | Conditions contains the different condition statuses for the Account object. |  |  |
+
+
+
+
+<a id="cloudflare-operator.io/v1.DNSBinding"></a>
+#### DNSBinding
+
+
+
+DNSBinding identifies an individual Cloudflare record across spec changes.
+
+
+
+_Appears in:_
+- [DNSRecordStatus](#dnsrecordstatus)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `zoneID` _string_ |  |  |  |
+| `accountName` _string_ |  |  |  |
+| `recordID` _string_ |  |  |  |
 
 
 
@@ -164,12 +185,12 @@ _Appears in:_
 | `content` _string_ | DNS record content (e.g. 127.0.0.1) |  |  |
 | `ipRef` _[DNSRecordSpecIPRef](#dnsrecordspecipref)_ | Reference to an IP object |  |  |
 | `type` _string_ | DNS record type | A |  |
-| `proxied` _boolean_ | Whether the record is receiving the performance and security benefits of Cloudflare | true |  |
-| `ttl` _integer_ | Time to live, in seconds, of the DNS record. Must be between 60 and 86400, or 1 for "automatic" (e.g. 3600) | 1 | Maximum: 86400 <br />Minimum: 1 <br /> |
+| `proxied` _boolean_ | Whether the record is receiving the performance and security benefits of Cloudflare<br />Defaults to true for A, AAAA and CNAME. Other types are DNS-only. |  |  |
+| `ttl` _integer_ | Time to live, in seconds, of the DNS record. Use 1 for automatic, or 60–86400 (30–86400 on Enterprise zones). | 1 | Maximum: 86400 <br />Minimum: 1 <br /> |
 | `data` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#json-v1-apiextensions-k8s-io)_ | Data holds arbitrary key-value pairs used to further configure the DNS record |  |  |
-| `priority` _integer_ | Required for MX, SRV and URI records; unused by other record types. Records with lower priorities are preferred. |  | Maximum: 65535 <br />Minimum: 0 <br /> |
+| `priority` _integer_ | Priority for MX and URI records, defaulting to zero when omitted. Other record types ignore this field; use data.priority for SRV. |  | Maximum: 65535 <br />Minimum: 0 <br /> |
 | `comment` _string_ | Comments or notes about the DNS record. This field has no effect on DNS responses. |  | MaxLength: 100 <br /> |
-| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval to check DNSRecord | 5m |  |
+| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval to check DNSRecord | 5m | Pattern: `^([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h)(([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h))*$` <br />Type: string <br /> |
 
 
 
@@ -207,8 +228,12 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
+| `pending` _[DNSBinding](#dnsbinding)_ | Pending identifies the destination before creating a record with this object's UID as its temporary comment. |  |  |
+| `previous` _[DNSBinding](#dnsbinding)_ | Previous is retained until the replacement is synced and the former record is deleted. |  |  |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#condition-v1-meta) array_ | Conditions contains the different condition statuses for the DNSRecord object. |  |  |
 | `recordID` _string_ | Cloudflare DNS record ID |  |  |
+| `zoneID` _string_ | ZoneID is the remote zone containing RecordID, retained for cleanup after spec changes. |  |  |
+| `accountName` _string_ | AccountName is the Account used to manage RecordID. |  |  |
 
 
 
@@ -240,7 +265,7 @@ IP is the Schema for the ips API
 
 
 
-IPSpec defines the desired state of IP
+IPSpec defines the desired state of IP.
 
 
 
@@ -251,7 +276,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `address` _string_ | IP address (omit if type is dynamic) |  |  |
 | `type` _string_ | IP address type (static or dynamic) | static | Enum: [static dynamic] <br /> |
-| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval at which a dynamic IP should be checked |  |  |
+| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval at which a dynamic IP should be checked |  | Pattern: `^([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h)(([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h))*$` <br />Type: string <br /> |
 | `ipSources` _[IPSpecIPSources](#ipspecipsources) array_ | IPSources can be configured to get an IP from an external source (e.g. an API or public IP echo service) |  |  |
 
 
@@ -271,10 +296,10 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `url` _string_ | URL of the IP source (e.g. https://checkip.amazonaws.com) |  |  |
+| `url` _string_ | URL of the IP source (e.g. https://checkip.amazonaws.com) |  | MinLength: 1 <br /> |
 | `requestBody` _string_ | RequestBody to be sent to the URL |  |  |
 | `requestHeaders` _[JSON](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#json-v1-apiextensions-k8s-io)_ | RequestHeaders to be sent to the URL |  |  |
-| `requestHeadersSecretRef` _[SecretReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#secretreference-v1-core)_ | RequestHeadersSecretRef is a secret reference to the headers to be sent to the URL (e.g. for authentication)<br />where the key is the header name and the value is the header value |  |  |
+| `requestHeadersSecretRef` _[SecretReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#secretreference-v1-core)_ | RequestHeadersSecretRef is a secret reference to the headers to be sent to the URL (e.g. for authentication)<br />The Secret must authorize the exact HTTPS destination in cloudflare-operator.io/ip-source-url<br />and list the permitted header keys in cloudflare-operator.io/ip-source-headers. |  |  |
 | `requestMethod` _string_ | RequestMethod defines the HTTP method to be used |  | Enum: [GET POST PUT DELETE] <br /> |
 | `responseJQFilter` _string_ | ResponseJQFilter applies a JQ filter to the response to extract the IP |  |  |
 | `postProcessingRegex` _string_ | PostProcessingRegex defines the regular expression to be used to extract the IP from the response or a JQ filter result |  |  |
@@ -339,10 +364,12 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
+| `allowedNamespaces` _string array_ | AllowedNamespaces lists namespaces permitted to manage DNS records in this zone. "*" permits all.<br />Omission preserves cluster-wide access unless the operator requires an explicit policy. |  | MinItems: 1 <br /> |
+| `cloudflareAccountID` _string_ | CloudflareAccountID disambiguates equally named zones visible to one API token. |  |  |
 | `name` _string_ | Name of the zone |  |  |
 | `accountRef` _[AccountRef](#accountref)_ | Reference to the Account used for this zone. When omitted, the operator<br />falls back to the only Account in the cluster. |  |  |
 | `prune` _boolean_ | Prune determines whether DNS records in the zone that are not managed by cloudflare-operator should be automatically removed | false |  |
-| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval to check zone status | 5m |  |
+| `interval` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#duration-v1-meta)_ | Interval to check zone status | 5m | Pattern: `^([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h)(([0-9]+(\.[0-9]*)?\|\.[0-9]+)(ns\|us\|µs\|μs\|ms\|s\|m\|h))*$` <br />Type: string <br /> |
 | `ignoredRecords` _object (keys:string, values:string array)_ | IgnoredRecords are DNS records that should be ignored by the operator when prune is enabled<br />It has no effect when prune is disabled<br />Each key represents a record type, and the value is a list of record names<br />Lines starting with a '^' are treated as regex, otherwise they are treated as prefixes | \{ TXT:[_acme-challenge cf2024-1._domainkey] \} |  |
 
 

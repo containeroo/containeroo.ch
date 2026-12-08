@@ -135,8 +135,7 @@ If you want to fetch the IP address from an API, you can use the `responseJQFilt
 
 In this example, we are going to fetch the IP from a Hetzner cloud instance.\
 To authenticate with the API, you can configure the IP object to use a secret
-where the secret key will be used as the header name
-and the secret value will be used as the header value.
+whose keys contain the request headers. Starting with v1.11.0, the Secret owner must authorize the exact HTTPS URL and the keys the operator may send. Add both annotations to existing header Secrets before upgrading. Redirects and disabled TLS verification are rejected for these requests.
 
 Create a secret with the following content:
 
@@ -147,6 +146,9 @@ kind: Secret
 metadata:
   name: hetzner-cloud-api-key
   namespace: cloudflare-operator
+  annotations:
+    cloudflare-operator.io/ip-source-url: https://api.hetzner.cloud/v1/servers
+    cloudflare-operator.io/ip-source-headers: Authorization
 stringData:
   Authorization: Bearer <your-api-token>
 ```
